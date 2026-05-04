@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Patrimoine Cockpit V6</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="/static/css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">P</div>
+        <div>
+          <div class="brand-title">Patrimoine</div>
+          <div class="brand-subtitle">Cockpit V6</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-item active" data-view="overview">Vue d’ensemble</button>
+        <button class="nav-item" data-view="allocation">Allocation</button>
+        <button class="nav-item" data-view="positions">Positions</button>
+        <button class="nav-item" data-view="execution">Exécution</button>
+        <button class="nav-item" data-view="import">Import & prix</button>
+        <button class="nav-item" data-view="cashflow">Flux</button>
+        <button class="nav-item" data-view="risk">Risque</button>
+        <button class="nav-item" data-view="history">Historique</button>
+        <button class="nav-item" data-view="decisions">Décisions</button>
+        <button class="nav-item" data-view="settings">Paramètres</button>
+      </nav>
+      <div class="sidebar-footer">
+        <div>Mode : local / Render</div>
+        <div id="last-refresh">Chargement...</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1>Machine patrimoniale</h1>
+          <p>Allocation cible, exécution, prix, risque et décisions.</p>
+        </div>
+        <div class="top-actions">
+          <button class="btn primary" id="refreshPricesBtn">Refresh prix</button>
+          <button class="btn" id="snapshotBtn">Snapshot mensuel</button>
+          <a class="btn" href="/api/export/excel">Export Excel</a>
+          <a class="btn" href="/api/export/csv">Export CSV</a>
+        </div>
+      </header>
+
+      <section id="overview" class="view active">
+        <div class="kpi-grid" id="kpiGrid"></div>
+        <div class="grid two">
+          <div class="panel chart-panel">
+            <div class="panel-head"><h2>Allocation par poche</h2><span>réel</span></div>
+            <canvas id="chartPocket"></canvas>
+          </div>
+          <div class="panel chart-panel">
+            <div class="panel-head"><h2>Valeur totale</h2><span>snapshots</span></div>
+            <canvas id="chartValue"></canvas>
+          </div>
+        </div>
+        <div class="grid two">
+          <div class="panel chart-panel">
+            <div class="panel-head"><h2>Contribution P/L</h2><span>par ligne</span></div>
+            <canvas id="chartPL"></canvas>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Alertes cockpit</h2><span>actionnable</span></div>
+            <div id="alerts"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="allocation" class="view">
+        <div class="grid two">
+          <div class="panel chart-panel">
+            <div class="panel-head"><h2>Allocation par classe</h2><span>labels intégrés</span></div>
+            <canvas id="chartAsset"></canvas>
+          </div>
+          <div class="panel chart-panel">
+            <div class="panel-head"><h2>Cible vs réel</h2><span>par poche</span></div>
+            <canvas id="chartTargetVsActual"></canvas>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Plus grosses lignes</h2><span>concentration</span></div>
+          <canvas id="chartTopPositions"></canvas>
+        </div>
+      </section>
+
+      <section id="positions" class="view">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Positions</h2>
+            <div class="table-actions">
+              <input id="positionSearch" class="input" placeholder="Filtrer..." />
+              <button class="btn primary" id="showAddFormBtn">Ajouter une ligne</button>
+            </div>
+          </div>
+          <div id="addForm" class="form-card hidden"></div>
+          <div class="table-wrap">
+            <table id="positionsTable"></table>
+          </div>
+        </div>
+      </section>
+
+      <section id="execution" class="view">
+        <div class="grid three" id="executionCards"></div>
+      </section>
+
+      <section id="import" class="view">
+        <div class="grid two">
+          <div class="panel">
+            <div class="panel-head"><h2>Import Bourse Direct</h2><span>Excel</span></div>
+            <p class="muted">Importe ton fichier Excel. Les lignes seront ajoutées avec plateforme Bourse Direct. Les Yahoo Symbols devront être complétés si l’import ne les connaît pas.</p>
+            <input class="input" type="file" id="bdFile" accept=".xlsx,.xls" />
+            <button class="btn primary" id="importBtn">Importer le fichier</button>
+            <div id="importResult" class="notice"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Refresh prix</h2><span>Yahoo Finance</span></div>
+            <p class="muted">Le refresh utilise la colonne Yahoo Symbol. Exemples : ERNE.L, IB01.L, SGLN.L, AAPL, TSLA, MC.PA.</p>
+            <button class="btn primary" id="refreshPricesBtn2">Refresh prix maintenant</button>
+            <div id="refreshResult" class="notice"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="cashflow" class="view">
+        <div class="grid two">
+          <div class="panel chart-panel">
+            <div class="panel-head"><h2>Cash-flow attendu</h2><span>par produit</span></div>
+            <canvas id="chartCashflow"></canvas>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Lecture flux</h2><span>revenu réel</span></div>
+            <div id="cashflowSummary"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="risk" class="view">
+        <div class="grid two">
+          <div class="panel chart-panel">
+            <div class="panel-head"><h2>Concentration provider</h2><span>risque sponsor</span></div>
+            <canvas id="chartProvider"></canvas>
+          </div>
+          <div class="panel chart-panel">
+            <div class="panel-head"><h2>Exposition devise</h2><span>risque FX</span></div>
+            <canvas id="chartCurrency"></canvas>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Heatmap risque</h2><span>par ligne</span></div>
+          <div id="riskHeatmap"></div>
+        </div>
+      </section>
+
+      <section id="history" class="view">
+        <div class="grid two">
+          <div class="panel chart-panel">
+            <div class="panel-head"><h2>Drawdown</h2><span>snapshots</span></div>
+            <canvas id="chartDrawdown"></canvas>
+          </div>
+          <div class="panel chart-panel">
+            <div class="panel-head"><h2>Waterfall mensuel</h2><span>simplifié</span></div>
+            <canvas id="chartWaterfall"></canvas>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Snapshots</h2><span>historique</span></div>
+          <div id="snapshotTable"></div>
+        </div>
+      </section>
+
+      <section id="decisions" class="view">
+        <div class="panel">
+          <div class="panel-head"><h2>Watchlist & décisions</h2><span>conserver / renforcer / alléger / vendre</span></div>
+          <div class="table-wrap"><table id="decisionsTable"></table></div>
+        </div>
+      </section>
+
+      <section id="settings" class="view">
+        <div class="panel">
+          <div class="panel-head"><h2>Paramètres</h2><span>référentiel</span></div>
+          <div id="settingsBox"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Simulation de stress</h2><span>impact instantané</span></div>
+          <div class="scenario-grid">
+            <label>Or <input type="range" id="shockGold" min="-30" max="30" value="0"></label>
+            <label>CLO <input type="range" id="shockClo" min="-20" max="15" value="0"></label>
+            <label>High Yield <input type="range" id="shockHy" min="-30" max="20" value="0"></label>
+            <label>Infra <input type="range" id="shockInfra" min="-30" max="20" value="0"></label>
+            <label>Défensif <input type="range" id="shockDef" min="-5" max="5" value="0"></label>
+          </div>
+          <div id="scenarioResult" class="scenario-result"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
